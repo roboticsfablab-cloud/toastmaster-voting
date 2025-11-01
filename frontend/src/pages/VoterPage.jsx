@@ -24,7 +24,17 @@ function VoterPage() {
   const fetchCategories = async () => {
     try {
       const response = await axios.get(`${API_URL}/api/categories`);
-      setCategories(response.data);
+
+      // Get voted categories from localStorage
+      const votedCategories = JSON.parse(localStorage.getItem('votedCategories') || '[]');
+
+      // Mark categories as voted if they're in localStorage
+      const categoriesWithVotedStatus = response.data.map(cat => ({
+        ...cat,
+        voted: votedCategories.includes(cat._id)
+      }));
+
+      setCategories(categoriesWithVotedStatus);
 
       // Initialize votes object
       const initialVotes = {};
@@ -71,6 +81,13 @@ function VoterPage() {
       });
 
       setMessage({ type: 'success', text: 'Vote submitted successfully!' });
+
+      // Save voted category to localStorage
+      const votedCategories = JSON.parse(localStorage.getItem('votedCategories') || '[]');
+      if (!votedCategories.includes(categoryId)) {
+        votedCategories.push(categoryId);
+        localStorage.setItem('votedCategories', JSON.stringify(votedCategories));
+      }
 
       // Disable voting for this category
       setCategories(prev => prev.map(cat =>
